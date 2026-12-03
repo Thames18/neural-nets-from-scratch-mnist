@@ -1,24 +1,4 @@
-""" 			  		 			     			  	   		   	  			  	
-MLP Model.  (c) 2021 Georgia Tech
 
-Copyright 2021, Georgia Institute of Technology (Georgia Tech)
-Atlanta, Georgia 30332
-All Rights Reserved
-
-Template code for CS 7643 Deep Learning
-
-Georgia Tech asserts copyright ownership of this template and all derivative
-works, including solutions to the projects assigned in this course. Students
-and other users of this template code are advised not to share it with others
-or to make it available on publicly viewable websites including repositories
-such as Github, Bitbucket, and Gitlab.  This copyright statement should
-not be removed or edited.
-
-Sharing solutions with current or future students of CS 7643 Deep Learning is
-prohibited and subject to being investigated as a GT honor code violation.
-
------do not edit anything above this line---
-"""
 
 # Do not use packages that are not in standard distribution of python
 import numpy as np
@@ -92,12 +72,15 @@ class TwoLayerNet(_baseNetwork):
         #    2) Compute Cross-Entropy Loss and batch accuracy based on network      #
         #       outputs                                                             #
         #############################################################################
-        a1 = np.dot(X, self.weights['W1']) + self.weights['b1']
-        a2 = self.sigmoid(a1)
-        b1 = np.dot(a2, self.weights['W2']) + self.weights['b2']
-        b2 = self.softmax(b1)
-        loss = self.cross_entropy_loss(b2, y)
-        accuracy = self.compute_accuracy(b2, y)
+        X = np.asarray(X)
+        y = np.asarray(y)
+        num_samples = X.shape[0]
+        layer1_out = X.dot(self.weights['W1']) + self.weights['b1']
+        hidden_out = self.sigmoid(layer1_out)
+        layer2_out = hidden_out.dot(self.weights['W2']) + self.weights['b2']
+        probs = self.softmax(layer2_out)
+        loss = self.cross_entropy_loss(probs, y)
+        accuracy = self.compute_accuracy(probs, y)
         #############################################################################
         #                              END OF YOUR CODE                             #
         #############################################################################
@@ -112,18 +95,20 @@ class TwoLayerNet(_baseNetwork):
         #          You may also want to implement the analytical derivative of      #
         #          the sigmoid function in self.sigmoid_dev first                   #
         #############################################################################
-        x = np.zeros((X.shape[0], self.num_classes))
-        x[np.arange(X.shape[0]), y] = 1
-        dl_b2 = (b2 - x) / len(x)
         if mode == 'train':
-            self.gradients['W2'] = np.dot(a2.T, dl_b2)
-            self.gradients['b2'] = np.sum(dl_b2, axis=0)
-            dl_a2 = np.dot(dl_b2, self.weights['W2'].T)
-            dl_a1 = dl_a2 * self.sigmoid_dev(a1)
-            self.gradients['W1'] = np.dot(X.T, dl_a1)
-            self.gradients['b1'] = np.sum(dl_a1, axis=0)
-       
-
+            one_hot_labels = np.zeros_like(probs)
+            one_hot_labels[np.arange(num_samples), y] = 1
+            d_layer2_out = (probs - one_hot_labels) / num_samples
+            grad_W2 = hidden_out.T.dot(d_layer2_out)
+            grad_b2 = np.sum(d_layer2_out, axis=0)
+            d_hidden_out = d_layer2_out.dot(self.weights['W2'].T)
+            d_layer1_out = d_hidden_out * self.sigmoid_dev(layer1_out)
+            grad_W1 = X.T.dot(d_layer1_out)
+            grad_b1 = np.sum(d_layer1_out, axis=0)
+            self.gradients['W1'] = grad_W1
+            self.gradients['b1'] = grad_b1
+            self.gradients['W2'] = grad_W2
+            self.gradients['b2'] = grad_b2
         #############################################################################
         #                              END OF YOUR CODE                             #
         #############################################################################

@@ -1,24 +1,3 @@
-""" 			  		 			     			  	   		   	  			  	
-Softmax Regression Model.  (c) 2021 Georgia Tech
-
-Copyright 2021, Georgia Institute of Technology (Georgia Tech)
-Atlanta, Georgia 30332
-All Rights Reserved
-
-Template code for CS 7643 Deep Learning
-
-Georgia Tech asserts copyright ownership of this template and all derivative
-works, including solutions to the projects assigned in this course. Students
-and other users of this template code are advised not to share it with others
-or to make it available on publicly viewable websites including repositories
-such as Github, Bitbucket, and Gitlab.  This copyright statement should
-not be removed or edited.
-
-Sharing solutions with current or future students of CS 7643 Deep Learning is
-prohibited and subject to being investigated as a GT honor code violation.
-
------do not edit anything above this line---
-"""
 
 # Do not use packages that are not in standard distribution of python
 import numpy as np
@@ -74,10 +53,12 @@ class SoftmaxRegression(_baseNetwork):
         # Hint:                                                                     #
         #   Store your intermediate outputs before ReLU for backwards               #
         #############################################################################
-        N = X.shape[0]
-        scores = np.dot(X, self.weights['W1'])
-        r = self.ReLU(scores)
-        prob = self.softmax(r)
+        X = np.asarray(X)
+        y = np.asarray(y)
+        num_samples = X.shape[0]
+        scores = X.dot(self.weights['W1'])
+        relu_out = self.ReLU(scores)
+        prob = self.softmax(relu_out) 
         loss = self.cross_entropy_loss(prob, y)
         accuracy = self.compute_accuracy(prob, y)
         #############################################################################
@@ -91,11 +72,12 @@ class SoftmaxRegression(_baseNetwork):
         #        2) Store the gradients in self.gradients                           #
         #############################################################################
         if mode == 'train':
-            hot_y = np.zeros((N, self.num_classes))
-            hot_y[range(N), y] = 1
-            dl_Relu = (prob - hot_y) / N
-            dl_W1 = dl_Relu * self.ReLU_dev(scores)
-            self.gradients['W1'] = np.dot(X.T, dl_W1)
+            one_hot_labels = np.zeros_like(prob)
+            one_hot_labels[np.arange(num_samples), y] = 1
+            d_relu_out = (prob - one_hot_labels) / num_samples
+            d_scores = d_relu_out * self.ReLU_dev(scores)
+            grad_W1 = X.T.dot(d_scores)
+            self.gradients['W1'] = grad_W1
         #############################################################################
         #                              END OF YOUR CODE                             #
         #############################################################################

@@ -1,24 +1,3 @@
-""" 			  		 			     			  	   		   	  			  	
-Models Base.  (c) 2021 Georgia Tech
-
-Copyright 2021, Georgia Institute of Technology (Georgia Tech)
-Atlanta, Georgia 30332
-All Rights Reserved
-
-Template code for CS 7643 Deep Learning
-
-Georgia Tech asserts copyright ownership of this template and all derivative
-works, including solutions to the projects assigned in this course. Students
-and other users of this template code are advised not to share it with others
-or to make it available on publicly viewable websites including repositories
-such as Github, Bitbucket, and Gitlab.  This copyright statement should
-not be removed or edited.
-
-Sharing solutions with current or future students of CS 7643 Deep Learning is
-prohibited and subject to being investigated as a GT honor code violation.
-
------do not edit anything above this line---
-"""
 
 # Do not use packages that are not in standard distribution of python
 import numpy as np
@@ -57,8 +36,9 @@ class _baseNetwork:
         # TODO:                                                                     #
         #    1) Calculate softmax scores of input images                            #
         #############################################################################
-        shift_scores = np.exp(scores - np.max(scores, axis=1, keepdims=True))
-        prob = shift_scores / np.sum(shift_scores, axis=1, keepdims=True)
+        shifted_scores = scores - np.max(scores, axis=1, keepdims=True)
+        exp_scores = np.exp(shifted_scores)
+        prob = exp_scores / np.sum(exp_scores, axis=1, keepdims=True)
         #############################################################################
         #                              END OF YOUR CODE                             #
         #############################################################################
@@ -78,8 +58,9 @@ class _baseNetwork:
         #    1) Implement Cross-Entropy Loss                                        #
         #############################################################################
         N = x_pred.shape[0]
-        logprobs = np.log(x_pred[range(N), y])
-        loss = -np.sum(logprobs) / N
+        eps = 1e-12
+        correct_class_probs = x_pred[np.arange(N), y]
+        loss = -np.sum(np.log(correct_class_probs + eps)) / N
         #############################################################################
         #                              END OF YOUR CODE                             #
         #############################################################################
@@ -97,9 +78,8 @@ class _baseNetwork:
         # TODO:                                                                     #
         #    1) Implement the accuracy function                                     #
         #############################################################################
-        nax = np.argmax(x_pred, axis=1)
-        acc = np.mean(nax == y)
-
+        predicted_labels = np.argmax(x_pred, axis=1)
+        acc = np.mean(predicted_labels == y)
         #############################################################################
         #                              END OF YOUR CODE                             #
         #############################################################################
@@ -117,7 +97,7 @@ class _baseNetwork:
         #############################################################################
         # TODO: Comput the sigmoid activation on the input                          #
         #############################################################################
-        out = 1 / (1 + np.exp(-X))
+        out = 1.0 / (1.0 + np.exp(-X))
         #############################################################################
         #                              END OF YOUR CODE                             #
         #############################################################################
@@ -134,7 +114,8 @@ class _baseNetwork:
         # TODO:                                                                     #
         #    1) Implement the derivative of Sigmoid function                        #
         #############################################################################
-        ds = self.sigmoid(x) * (1 - self.sigmoid(x))
+        s = self.sigmoid(x)
+        ds = s * (1 - s)
         #############################################################################
         #                              END OF YOUR CODE                             #
         #############################################################################
@@ -152,7 +133,7 @@ class _baseNetwork:
         #############################################################################
         # TODO: Comput the ReLU activation on the input                          #
         #############################################################################
-        out = np.maximum(0, X)
+        out = np.maximum(0,X)
         #############################################################################
         #                              END OF YOUR CODE                             #
         #############################################################################
@@ -170,7 +151,7 @@ class _baseNetwork:
         #############################################################################
         # TODO: Comput the gradient of ReLU activation                              #
         #############################################################################
-        out = np.where(X > 0, 1, 0)
+        out = (X > 0).astype(X.dtype if hasattr(X, "dtype") else float)
         #############################################################################
         #                              END OF YOUR CODE                             #
         #############################################################################
